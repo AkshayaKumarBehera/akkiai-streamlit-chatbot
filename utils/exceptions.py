@@ -23,3 +23,16 @@ class AuthenticationFailed(LLMError):
 
 class InputTooLong(LLMError):
     """User turn exceeded `settings.max_input_chars` — rejected before it reaches the provider."""
+
+
+class AuthError(Exception):
+    """Base for user-authentication errors — unrelated to the LLM boundary above,
+    so kept out of the `LLMError` hierarchy."""
+
+
+class InvalidCredentials(AuthError):
+    """Login failed, or a registration didn't meet the password/username rules."""
+
+
+class UsernameTaken(AuthError):
+    """Registration rejected — that username already has an account."""

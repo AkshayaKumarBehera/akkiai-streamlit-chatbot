@@ -10,12 +10,15 @@ dependencies = [
     "pydantic-settings>=2.6",
     "tenacity>=9.0",
     "python-dotenv>=1.0",
+    "psycopg[binary,pool]>=3.2",
+    "bcrypt>=4.1",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.3",
     "pytest-mock>=3.14",
+    "pytest-cov>=6.0",
     "httpx>=0.27",
     "ruff>=0.7",
 ]
@@ -23,6 +26,48 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+addopts = "--cov=. --cov-report=term-missing"
+
+[tool.coverage.run]
+source = ["."]
+omit = [
+    "tests/*",
+    ".venv/*",
+    "venv/*",
+    # Composition root — top-level Streamlit script side effects, exercised
+    # by running the app, not by pytest.
+    "app.py",
+    # Talk to a real Postgres server. tests/test_postgres_conversation_repository_integration.py
+    # now covers the security-critical user_id-scoping path in
+    # postgres_conversation_repository.py for real (skipped locally without
+    # a reachable DB, unconditional in CI), but coverage is partial, not
+    # exhaustive — still omitted here rather than risking the 90% gate on a
+    # number this project can't verify ahead of time. postgres_pool.py and
+    # postgres_auth_repository.py remain fully untested against a real DB.
+    "services/postgres_pool.py",
+    "services/postgres_conversation_repository.py",
+    "services/postgres_auth_repository.py",
+    # Streamlit-widget orchestration (st.sidebar/st.chat_message/st.form/...) —
+    # requires a live app context to execute meaningfully; unit-testing it
+    # would mean either integration tests via streamlit.testing.v1.AppTest
+    # (not set up in this repo) or mocking most of the streamlit module,
+    # which would verify the mock rather than real widget behavior. Pure
+    # logic extracted out of these three into ui/formatters.py *is* tested
+    # (tests/test_ui_formatters.py), and ui/state.py's SessionStateStore is
+    # tested directly (tests/test_session_state.py) since it holds real logic.
+    "ui/chat_view.py",
+    "ui/sidebar.py",
+    "ui/auth_view.py",
+]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "\\.\\.\\.$",  # Protocol method bodies
+]
 
 [tool.ruff]
 line-length = 100

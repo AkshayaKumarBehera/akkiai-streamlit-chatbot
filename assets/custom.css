@@ -1,0 +1,17 @@
+/* Chat bubble spacing + a comfortable reading width on wide screens.
+   Streamlit's centered layout is already responsive; this just keeps
+   long lines readable without capping mobile/narrow viewports. */
+
+.stChatMessage {
+    margin-bottom: 0.5rem;
+}
+
+@media (min-width: 900px) {
+    .block-container {
+        max-width: 800px;
+    }
+}
+
+[data-testid="stChatInput"] textarea {
+    border-radius: 12px;
+}

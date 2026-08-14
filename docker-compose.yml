@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: chatbot
+      POSTGRES_PASSWORD: chatbot
+      POSTGRES_DB: chatbot
+    ports:
+      - "5432:5432"
+    volumes:
+      - chatbot_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chatbot"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    environment:
+      # Overrides whatever DATABASE_URL ends up in .env — "localhost" (the
+      # default in .env.example, correct when running the app directly on
+      # your host against `docker compose up postgres`) doesn't resolve to
+      # the postgres *container* from inside the app container. Docker
+      # Compose's internal DNS resolves the service name "postgres" instead.
+      DATABASE_URL: postgresql://chatbot:chatbot@postgres:5432/chatbot
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  chatbot_pgdata:

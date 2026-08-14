@@ -55,6 +55,27 @@ def test_send_message_stream_yields_chunks_and_saves_final_reply(settings, store
     assert state.messages[-1].content.strip() == "one two three"
 
 
+def test_send_message_attaches_token_usage(settings, store):
+    usage = {"input_tokens": 10, "output_tokens": 5, "total_tokens": 15}
+    client = FakeLLMClient(reply="hi", usage=usage)
+    service = ChatService(llm_client=client, store=store, settings=settings)
+
+    reply = service.send_message("hi")
+
+    assert reply.usage == usage
+    assert store.load().messages[-1].usage == usage
+
+
+def test_send_message_stream_attaches_token_usage(settings, store):
+    usage = {"input_tokens": 3, "output_tokens": 2, "total_tokens": 5}
+    client = FakeLLMClient(reply="hi there", usage=usage)
+    service = ChatService(llm_client=client, store=store, settings=settings)
+
+    list(service.send_message_stream("hi"))
+
+    assert store.load().messages[-1].usage == usage
+
+
 def test_history_is_trimmed_to_max_turns(settings, store):
     settings.max_history_turns = 2
     client = FakeLLMClient(reply="ok")
@@ -63,6 +84,6 @@ def test_history_is_trimmed_to_max_turns(settings, store):
     for i in range(5):
         service.send_message(f"turn {i}")
 
-    # provider_input = [system, *trimmed_history] — trimmed to the last 2 messages
+    # provider_input = [system, *truncate_history(...)] — trimmed to the last 2 messages
     last_call = client.received_inputs[-1]
     assert len(last_call) == 1 + settings.max_history_turns

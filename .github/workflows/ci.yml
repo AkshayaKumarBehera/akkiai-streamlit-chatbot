@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: chatbot
+          POSTGRES_PASSWORD: chatbot
+          POSTGRES_DB: chatbot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U chatbot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Test with coverage
+        env:
+          # Not a real key — unit tests construct Config directly with their
+          # own values (tests/conftest.py) or explicitly clear/isolate env
+          # (tests/test_config.py); nothing in the suite makes a real OpenAI
+          # call, so this only needs to be present, not valid.
+          OPENAI_API_KEY: ci-placeholder-not-a-real-key
+          # Makes tests/test_postgres_conversation_repository_integration.py
+          # run for real against the postgres service above, instead of
+          # skipping the way it does in local runs without one configured.
+          DATABASE_URL: postgresql://chatbot:chatbot@localhost:5432/chatbot
+        run: pytest

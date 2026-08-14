@@ -6,35 +6,70 @@ import uuid
 
 import streamlit as st
 
-from models.chat import ConversationState
+from models.chat import ConversationManager, ConversationSummary, Message, Role
+from services.conversation_repository import ConversationRepository
 from services.conversation_store import ConversationStore
 
-_CONVERSATION_KEY = "conversation"
+_ACTIVE_ID_KEY = "active_conversation_id"
 _SESSION_ID_KEY = "session_id"
 
 
 class SessionStateStore(ConversationStore):
     """The Streamlit-backed implementation of `services.conversation_store.ConversationStore`.
 
-    This is the one place in `ui/` that both imports Streamlit and satisfies a
-    service-layer protocol — the seam that lets ChatService stay framework-agnostic.
+    Holds only a *pointer* — which conversation id is active in this browser
+    tab — in `st.session_state`; the conversations themselves are persisted
+    through a `ConversationRepository`, scoped to `user_id`. `user_id` comes
+    from the authenticated session (`ui/auth_view.py`) at construction time,
+    once per rerun — never re-derived from anything client-editable — so this
+    store can only ever touch its own user's conversations. This is the one
+    place in `ui/` that both imports Streamlit and satisfies a service-layer
+    protocol — the seam that lets ChatService stay framework- and
+    database-agnostic.
     """
 
-    def __init__(self, system_prompt: str) -> None:
+    def __init__(self, repository: ConversationRepository, user_id: str, system_prompt: str) -> None:
+        self._repository = repository
+        self._user_id = user_id
         self._system_prompt = system_prompt
 
-    def load(self) -> ConversationState:
-        if _CONVERSATION_KEY not in st.session_state:
-            st.session_state[_CONVERSATION_KEY] = ConversationState.fresh(self._system_prompt)
-        return st.session_state[_CONVERSATION_KEY]
+    def load(self) -> ConversationManager:
+        conversation_id = st.session_state.get(_ACTIVE_ID_KEY)
+        if conversation_id is not None:
+            conversation = self._repository.load(self._user_id, conversation_id)
+            if conversation is not None:
+                return conversation
+        return self.clear()
 
-    def save(self, state: ConversationState) -> None:
-        st.session_state[_CONVERSATION_KEY] = state
+    def append_message(self, role: Role, content: str, usage: dict[str, int] | None = None) -> Message:
+        conversation_id = st.session_state.get(_ACTIVE_ID_KEY)
+        if conversation_id is None:
+            self.clear()
+            conversation_id = st.session_state[_ACTIVE_ID_KEY]
+        return self._repository.append_message(self._user_id, conversation_id, role, content, usage)
 
-    def clear(self) -> ConversationState:
-        fresh = ConversationState.fresh(self._system_prompt)
-        st.session_state[_CONVERSATION_KEY] = fresh
-        return fresh
+    def clear(self) -> ConversationManager:
+        conversation = self._repository.create(self._user_id, self._system_prompt)
+        st.session_state[_ACTIVE_ID_KEY] = conversation.id
+        return conversation
+
+    def switch_to(self, conversation_id: str) -> ConversationManager:
+        conversation = self._repository.load(self._user_id, conversation_id)
+        if conversation is None:
+            return self.clear()
+        st.session_state[_ACTIVE_ID_KEY] = conversation_id
+        return conversation
+
+    def delete(self, conversation_id: str) -> None:
+        self._repository.delete(self._user_id, conversation_id)
+        if st.session_state.get(_ACTIVE_ID_KEY) == conversation_id:
+            del st.session_state[_ACTIVE_ID_KEY]
+
+    def list_summaries(self) -> list[ConversationSummary]:
+        return self._repository.list_summaries(self._user_id)
+
+    def search(self, query: str) -> list[ConversationSummary]:
+        return self._repository.search(self._user_id, query)
 
 
 def get_or_create_session_id() -> str:
