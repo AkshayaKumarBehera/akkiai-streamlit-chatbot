@@ -1,4 +1,4 @@
-# streamlit-openai-chatbot
+# akkiai-streamlit-chatbot
 
 A stateful chatbot: Streamlit UI, OpenAI Python SDK, GPT-5 / GPT-4.1, conversation
 persisted for the life of the browser tab. Layered so the UI never imports the

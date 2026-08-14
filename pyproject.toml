@@ -1,5 +1,5 @@
 [project]
-name = "streamlit-openai-chatbot"
+name = "akkiai-streamlit-chatbot"
 version = "0.1.0"
 description = "Stateful Streamlit chatbot backed by the OpenAI Python SDK."
 requires-python = ">=3.12"
