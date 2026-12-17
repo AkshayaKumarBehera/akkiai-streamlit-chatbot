@@ -3,8 +3,8 @@
 A stateful chatbot: Streamlit UI, OpenAI Python SDK, GPT-5 / GPT-4.1, conversation
 history persisted to Postgres — chats survive across browser sessions and app
 restarts, not just for the life of one tab. Layered so the UI never imports the
-OpenAI SDK and the service layer never imports Streamlit — see the architecture
-doc for the full rationale: https://claude.ai/code/artifact/51fe20d1-2c17-4393-b6e9-82b376e974a0
+OpenAI SDK and the service layer never imports Streamlit; the Layout section below
+explains how the layers fit together.
 
 ## Quickstart
 
@@ -259,3 +259,22 @@ password reset, choosing a CD target, and the project's license).
   prompt at INFO and rejected-input at WARNING; provider/auth/rate-limit
   failures log at ERROR with elapsed time. API keys are redacted from every
   log line by `RedactingFormatter` regardless of level.
+
+## Related projects
+
+These repositories together make up an agentic commerce suite: a commerce platform, storefronts, an SAP Commerce integration, and AI assistants that shop through governed APIs.
+
+| Repository | What it is |
+|---|---|
+| [EComProject](https://github.com/AkshayaKumarBehera/EComProject) | Headless, multi-store, multi-country commerce platform (Spring Boot, Angular, PostgreSQL) with REST and GraphQL APIs |
+| [sap-commerce-customisations](https://github.com/AkshayaKumarBehera/sap-commerce-customisations) | SAP Commerce 2211 extensions and an agentic storefront service over OCC |
+| [akkicsb2c](https://github.com/AkshayaKumarBehera/akkicsb2c) | B2C Composable Storefront (Spartacus 2211) with an AI shopping assistant |
+| [akkicsb2b](https://github.com/AkshayaKumarBehera/akkicsb2b) | B2B Composable Storefront (Spartacus 2211) with an AI buying assistant |
+| [omniroute-mcp](https://github.com/AkshayaKumarBehera/omniroute-mcp) | TypeScript client, CLI and MCP server for the OmniRoute AI gateway |
+| [akkiai-streamlit-chatbot](https://github.com/AkshayaKumarBehera/akkiai-streamlit-chatbot) | Multi-user Streamlit chatbot with persistent Postgres chat history |
+
+## Author
+
+**Akshaya Kumar Behera**, Full Stack and Enterprise Commerce Architect (Java, Angular, SAP Commerce). [GitHub profile](https://github.com/AkshayaKumarBehera)
+
+Copyright © 2026 Akshaya Kumar Behera. All rights reserved.
